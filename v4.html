@@ -266,7 +266,7 @@ async function importData(o){
 function importLocal(){try{importData(JSON.parse(localStorage.getItem(OLDK)))}catch(e){msg('بيانات الجهاز مش مقروءة',1)}}
 function importFile(){const i=document.createElement('input');i.type='file';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{importData(JSON.parse(r.result))}catch(e){msg('ملف غلط',1)}};r.readAsText(i.files[0])};i.click()}
 
-Object.assign(window,{login,logout,setTab,startDev,pause,addDev,editDev,moveDev,closeM,addItem,pick,unpick,endDev,finishDev,cancelAsk,cancelDo,showInv,printInv,cdel,cadd,cpay,padd,pstock,pedit,cadd2,setDay,exportCSV,backup,saveSet,toggleU,createStaff,pwForm,changePw,importLocal,importFile,render});
+Object.assign(window,{login,logout,setTab,startDev,pause,addDev,editDev,moveDev,closeM,addItem,pick,unpick,endDev,finishDev,cancelAsk,cancelDo,showInv,printInv,cdel,cadd,cpay,padd,pstock,pedit,cadd2,setDay,exportCSV,backup,saveSet,toggleU,createStaff,pwForm,changePw,importLocal,importFile,importData,render});
 window.__ps={get D(){return D},get user(){return user},get ready(){return ready},now,nextNo,SH};
 render();
 </script></body></html>
