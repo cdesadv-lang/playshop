@@ -34,7 +34,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 @media print{html,body{background:#fff!important;color:#000}body>*:not(#pa){display:none!important}#pa{display:block!important;position:static}
 #inv2{border-radius:0;padding:0;background:#fff;color:#000}body.r80 #inv2{width:72mm;font-size:11px}body.r80 #inv2 .sh h2{font-size:16px}body.r80 #inv2 .gt td{font-size:14px}body.a4 #inv2{width:170mm;margin:0 auto;font-size:14px}body.a4 #inv2 .sh h2{font-size:26px}}
 </style></head><body>
-<header><h1>🎮 إدارة محل البلايستيشن<br><small style="font-size:10px;color:#94a3b8;font-weight:normal" id="ver"></small></h1><div><span id="st"></span><span id="who" class="badge"></span> <button class="b s" id="pwb" style="display:none" onclick="pwForm()">كلمتي</button><button class="b s" id="outb" style="display:none" onclick="logout()">خروج</button></div></header>
+<header><h1>🎮 إدارة محل البلايستيشن<br><small style="font-size:10px;color:#94a3b8;font-weight:normal" id="ver"></small></h1><div><span id="st"></span><span id="who" class="badge"></span> <button class="b s" id="sndb" style="display:none" onclick="sndTog()"></button> <button class="b s" id="pwb" style="display:none" onclick="pwForm()">كلمتي</button><button class="b s" id="outb" style="display:none" onclick="logout()">خروج</button></div></header>
 <div id="net" style="display:none"></div><nav id="nav"></nav><main id="app"></main><div id="mod"></div><div id="toast"></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
@@ -65,6 +65,17 @@ const money=n=>(Math.round(n*100)/100).toLocaleString('ar-EG')+' ج';
 const today=()=>new Date(now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const fmt=ms=>{ms=Math.max(0,ms);let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return [h,m,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let AC=null,sndOn=localStorage.getItem('ps_snd')!='0',ringT=null;const T0=document.title;
+function acx(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume()}catch(e){}return AC}
+function beep(){const a=acx();if(!a||a.state!='running')return false;[0,.22,.44].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=i==2?1320:988;g.gain.setValueAtTime(0,a.currentTime+d);g.gain.linearRampToValueAtTime(.5,a.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d+.2);o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.22)});return true}
+function sndBtn(){const b=document.getElementById('sndb');if(!b)return;if(!user){b.style.display='none';return}const ok=AC&&AC.state=='running';b.style.display='';b.textContent=!sndOn?'🔕 الصوت مقفول':(ok?'🔔 الصوت شغال':'🔇 فعّل الصوت');b.style.background=!sndOn?'':(ok?'#166534':'#b45309')}
+function sndTog(){if(!AC||AC.state!='running'){sndOn=true;localStorage.setItem('ps_snd','1');acx();try{if('Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}setTimeout(()=>{if(AC&&AC.state=='running')beep();sndBtn()},150);return}sndOn=!sndOn;localStorage.setItem('ps_snd',sndOn?'1':'0');if(sndOn)beep();sndBtn()}
+function pendN(){return D.requests.filter(r=>r.status=='pending').length}
+function alertNew(n){document.title='('+n+') طلب جديد - '+T0;if(sndOn)beep();try{if('Notification' in window&&Notification.permission=='granted'&&document.hidden)new Notification('🔔 طلب/حجز جديد من الزباين',{body:'عدد الطلبات المعلقة: '+n,tag:'ps-req',renotify:true})}catch(e){}}
+function ringCheck(){const n=pendN();document.title=n?'('+n+') طلب جديد - '+T0:T0;if(n&&sndOn&&user&&!ringT){ringT=setInterval(()=>{if(pendN()&&sndOn)beep();else{clearInterval(ringT);ringT=null}},20000)}if(!n&&ringT){clearInterval(ringT);ringT=null}sndBtn()}
+document.addEventListener('click',()=>{if(sndOn&&(!AC||AC.state!='running')){acx();setTimeout(sndBtn,200)}},true);
+setInterval(sndBtn,3000);
 function msg(t,bad){const e=$('#toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.display='none',6000)}
 function net(){const e=$('#net'),st=$('#st'),n=Object.values(PEND).reduce((a,b)=>a+b,0);if(!navigator.onLine){e.style.display='block';e.textContent='🔴 مفيش إنترنت: الشغل مستمر عادي، وكل حاجة بتتحفظ على الجهاز وهتتزامن تلقائياً لما النت يرجع.'+(n?' ('+n.toLocaleString('ar-EG')+' تغيير محفوظ محلياً)':'');st.textContent='🔴 أوفلاين';st.style.background='#b45309'}else{e.style.display='none';st.textContent=n?'⏳ بيتزامن':'🟢 متصل';st.style.background=n?'#475569':'#166534'}}
 addEventListener('online',()=>{net();render()});addEventListener('offline',()=>{net()});
@@ -102,7 +113,7 @@ function startListeners(){
  unsubs.push(onSnapshot(query(collection(db,'requests'),where('ts','>=',since)),snap=>{
   const arr=[];snap.forEach(d=>arr.push({...d.data(),id:d.id,t:d.data().ts?d.data().ts.toMillis():Date.now()}));
   const was=new Set(D.requests.map(r=>r.id));const np=arr.filter(r=>r.status=='pending'&&!was.has(r.id));
-  D.requests=arr.sort((a,b)=>b.t-a.t);if(!first&&np.length)msg('🔔 طلب/حجز جديد من الزباين ('+np.length.toLocaleString('ar-EG')+')');first=false;softRender();pubSoon()},e=>msg('خطأ طلبات الزباين: '+(e.code||e.message),1)));
+  D.requests=arr.sort((a,b)=>b.t-a.t);if(!first&&np.length){msg('🔔 طلب/حجز جديد من الزباين ('+np.length.toLocaleString('ar-EG')+')');alertNew(pendN())}first=false;ringCheck();softRender();pubSoon()},e=>msg('خطأ طلبات الزباين: '+(e.code||e.message),1)));
  unsubs.push(onSnapshot(doc(db,'pub','menu'),d=>{D.pub=d.exists()?d.data():null;pubSoon()}));
  if(user.role=='admin'){
   listen('cancels',query(collection(db,'cancels'),where('day','>=',cut)),a=>{D.cancels=a.sort((x,y)=>y.at-x.at)});
@@ -313,7 +324,7 @@ async function importData(o){
 function importLocal(){try{importData(JSON.parse(localStorage.getItem(OLDK)))}catch(e){msg('بيانات الجهاز مش مقروءة',1)}}
 function importFile(){const i=document.createElement('input');i.type='file';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{importData(JSON.parse(r.result))}catch(e){msg('ملف غلط',1)}};r.readAsText(i.files[0])};i.click()}
 
-Object.assign(window,{reqAccept,reqReject,reqServed,login,logout,setTab,startDev,pause,addDev,editDev,moveDev,closeM,addItem,pick,unpick,endDev,finishDev,cancelAsk,cancelDo,showInv,printInv,cdel,cadd,cpay,padd,pstock,pedit,cadd2,setDay,exportCSV,backup,saveSet,toggleU,createStaff,pwForm,changePw,importLocal,importFile,importData,render});
+Object.assign(window,{sndTog,beep,reqAccept,reqReject,reqServed,login,logout,setTab,startDev,pause,addDev,editDev,moveDev,closeM,addItem,pick,unpick,endDev,finishDev,cancelAsk,cancelDo,showInv,printInv,cdel,cadd,cpay,padd,pstock,pedit,cadd2,setDay,exportCSV,backup,saveSet,toggleU,createStaff,pwForm,changePw,importLocal,importFile,importData,render});
 window.__ps={get D(){return D},get user(){return user},get ready(){return ready},now,newNo,SH,devCode};
 render();
 </script></body></html>
