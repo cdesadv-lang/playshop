@@ -155,7 +155,7 @@ onAuthStateChanged(auth,async fu=>{
 async function login(){
  const un=$('#un').value.trim().toLowerCase(),pw=$('#pw').value;if(!un||!pw)return msg('اكتب اسم المستخدم وكلمة السر',1);
  if(!navigator.onLine)return msg('أول دخول على الجهاز ده يحتاج إنترنت. بعد كده بيشتغل أوفلاين.',1);
- try{let er=null;for(const sfx of ['','.r1','.r2','.r3','.r4','.r5']){try{await signInWithEmailAndPassword(auth,un+sfx+DOM,pw);er=null;break}catch(e){er=e;if(!['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code))break}}if(er)throw er}catch(e){msg(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code)?'اسم المستخدم أو كلمة السر غلط':'تعذر الدخول: '+(e.code||e.message),1)}}
+ try{let er=null;for(const sfx of (un=='riyad'?['']:['','.r1','.r2','.r3','.r4','.r5'])){try{await signInWithEmailAndPassword(auth,un+sfx+DOM,pw);er=null;break}catch(e){er=e;if(!['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code))break}}if(er)throw er}catch(e){msg(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code)?'اسم المستخدم أو كلمة السر غلط':'تعذر الدخول: '+(e.code||e.message),1)}}
 function logout(){if(!navigator.onLine&&!confirm('مفيش إنترنت. لو خرجت مش هتقدر تدخل تاني غير لما النت يرجع. تكمل؟'))return;signOut(auth)}
 
 /* ---------- billing ---------- */
