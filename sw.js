@@ -1,6 +1,6 @@
 const V='ps-v5';
 const SDK=['app','auth','firestore'].map(n=>'https://www.gstatic.com/firebasejs/12.0.0/firebase-'+n+'.js');
-const SHELL=['./','./index.html','./v4.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const SHELL=['./','./index.html','./v4.html','./manifest.json'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SDK.concat(SHELL).map(u=>c.add(u)))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
