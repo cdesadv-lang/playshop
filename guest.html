@@ -9,7 +9,7 @@ input,select,textarea{width:100%;padding:11px;margin:5px 0;border-radius:8px;bor
 <main id="m">جارٍ التحميل...</main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 const app=initializeApp({apiKey:"AIzaSyBpLHvhQCmPQXHJnan57tseAsQd6od1yGg",authDomain:"playshop-shop.firebaseapp.com",projectId:"playshop-shop",appId:"1:433574559256:web:542b74cd9c17634ad30d6d"});
 const db=getFirestore(app);const $=s=>document.querySelector(s);const P=new URLSearchParams(location.search);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -29,7 +29,13 @@ function render(){const m=$('#m');if(!M){m.innerHTML='<div class="card">الخد
   m.innerHTML=`${err?`<div class="err">${err}</div>`:''}<div class="card"><label>الجهاز</label><select id="bd">${dvOpts(true)}</select><label>اليوم</label><input id="bdt" type="date" value="${ds}"><label>الساعة</label><input id="btm" type="time" value="${pad(d0.getHours())}:00"><label>المدة</label><select id="bmin"><option value="60">ساعة</option><option value="90">ساعة ونص</option><option value="120">ساعتين</option><option value="180">3 ساعات</option><option value="30">نص ساعة</option></select><label>عدد اللاعبين</label><select id="bpl"><option>1</option><option>2</option><option>3</option><option>4</option></select><input id="bnm" maxlength="40" placeholder="اسمك" value="${esc(localStorage.gn||'')}"><input id="bph" type="tel" inputmode="numeric" maxlength="15" placeholder="رقم موبايلك (ضروري للتأكيد)" value="${esc(localStorage.gp||'')}">
   <div class="note">الحجز بيتأكد من المحل على رقمك. الدفع في المحل. المحجوز حالياً: ${M.devs.map(d=>d.bk&&d.bk.length?esc(d.name)+': '+d.bk.map(b=>hm(b.s)+'-'+hm(b.e)).join('، '):'').filter(Boolean).join(' | ')||'لا يوجد'}</div><button class="b" onclick="sendBook()">إرسال طلب الحجز</button></div>`}}
 const bucket=()=>Math.floor(Date.now()/60000);
-async function send(id,data){try{await setDoc(doc(db,'requests',id),{...data,status:'pending',code,ts:serverTimestamp()});return true}catch(e){err=e.code=='permission-denied'?'مقدرناش نستلم الطلب (ممكن تكون بعت طلب من لحظات، استنى دقيقة وجرب تاني، أو الرابط قديم).':'تعذر الإرسال، جرب تاني';render();return false}}
+const rnd=()=>{const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('')};
+let MY=null,unsub=null;try{MY=JSON.parse(localStorage.gr||'null')}catch(e){}
+function watch(){if(unsub){unsub();unsub=null}if(!MY||!MY.tok||Date.now()-MY.t>864e5){MY=null;stat();return}stat();unsub=onSnapshot(doc(db,'rs',MY.tok),d=>{MY.rs=d.exists()?d.data():null;stat()},()=>stat())}
+function stat(){let e=document.getElementById('rst');if(!e){e=document.createElement('div');e.id='rst';e.style.cssText='margin:8px 0';const m=$('#m');m.parentNode.insertBefore(e,m)}
+ if(!MY){e.innerHTML='';return}const r=MY.rs,k=MY.ty=='booking'?'حجزك':'طلبك';
+ e.innerHTML=!r?`<div class="card" style="border:1px solid #f59e0b">⏳ ${k}: <b>قيد المراجعة</b><br><small>الصفحة بتتحدث لوحدها أول ما المحل يرد. سيبها مفتوحة.</small></div>`:r.st=='accepted'?`<div class="card" style="border:1px solid #16a34a">✅ ${k}: <b>تم القبول</b><div style="white-space:pre-line;margin-top:4px">${esc(r.msg||'')}</div></div>`:`<div class="card" style="border:1px solid #dc2626">❌ ${k}: <b>تم الرفض</b><div style="white-space:pre-line;margin-top:4px">${esc(r.msg||'')}</div></div>`}
+async function send(id,data){const tok=rnd();try{await setDoc(doc(db,'requests',id),{...data,status:'pending',code,tok,ts:serverTimestamp()});MY={tok,ty:data.type,t:Date.now()};localStorage.gr=JSON.stringify({tok,ty:data.type,t:MY.t});watch();return true}catch(e){err=e.code=='permission-denied'?'مقدرناش نستلم الطلب (ممكن تكون بعت طلب من لحظات، استنى دقيقة وجرب تاني، أو الرابط قديم).':'تعذر الإرسال، جرب تاني';render();return false}}
 window.sendOrder=async()=>{const nm=$('#nm').value.trim(),ph=$('#ph').value.replace(/\D/g,'');const dv=+$('#dv').value;if(!nm){err='اكتب اسمك';return render()}
  const items=Object.entries(cart).filter(([,v])=>v>0).map(([k,v])=>k+':'+v).join(';');const nt=$('#nt').value.trim();localStorage.gn=nm;localStorage.gp=ph;
  const o={type:'order',name:nm,phone:ph,dev:dv,items};if(nt)o.note=nt;if(await send('o'+dv+'_'+bucket(),o)){cart={};done='✅ وصل طلبك! الكاشير هيجهزه ويجيلك. الدفع في المحل.'}render()};
@@ -37,5 +43,5 @@ window.sendBook=async()=>{const nm=$('#bnm').value.trim(),ph=$('#bph').value.rep
  if(!nm)return(err='اكتب اسمك',render());if(ph.length<7)return(err='اكتب رقم موبايل صحيح',render());if(!st||st<Date.now()-6e5)return(err='اختار وقت جاي',render());
  const mins=+$('#bmin').value;if(dv&&M.devs.find(d=>d.id==dv).bk.some(b=>b.s<st+mins*6e4&&b.e>st))return(err='الجهاز ده محجوز في الوقت ده، اختار وقت أو جهاز تاني',render());
  localStorage.gn=nm;localStorage.gp=ph;if(await send('b'+dv+'_'+bucket(),{type:'booking',name:nm,phone:ph,dev:dv,start:st,mins,players:+$('#bpl').value}))done='✅ وصل طلب الحجز! هنأكد معاك على رقمك. الدفع في المحل.';render()};
-load();
+load();watch();
 </script></body></html>
